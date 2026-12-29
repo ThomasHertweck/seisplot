@@ -10,7 +10,7 @@ License: GNU Lesser General Public License, Version 3
          https://www.gnu.org/licenses/lgpl-3.0.html
 """
 
-__version__ = "1.4.2"
+__version__ = "1.5.0"
 __author__ = "Thomas Hertweck"
 __copyright__ = "(c) 2026 Thomas Hertweck"
 __license__ = "GNU Lesser General Public License, Version 3"
@@ -77,6 +77,10 @@ def plot(data, **kwargs):
         0 and 1. The default of 1 means no transparency.
     tight : bool, optional (default: True)
         Flag whether to apply matplotlib's tight layout.
+    honorgaps : bool, optional (default: False)
+        For image plots, display traces at their true positions given by
+        'haxis' and show gaps between them as zero amplitudes. By default,
+        all traces are spread evenly over the horizontal axis.
     interpolation : str, optional (default: 'bilinear')
         The type of interpolation for image plots. See Matplotlib's
         documentation for valid strings.
@@ -94,10 +98,6 @@ def plot(data, **kwargs):
     wigglefill : bool, optional (default: True)
         Whether to fill the wiggles. Setting both 'wiggledraw' and
         'wigglefill' to False leads to an empty plot.
-    wigglehires : bool, optional (default: False)
-        Whether to create an oversampled, high-resolution trace before
-        plotting it in plottype 'wiggle'. This creates more accurate
-        shading for filled wiggles.
     fillcolor : str, optional (default: 'black')
         The color with which wiggles will be filled.
     fillneg: bool, optional (default: False)
@@ -342,6 +342,10 @@ def toggle(alldata, **kwargs):
         default of 1 means no transparency.
     tight : bool, optional (default: True)
         Flag whether to apply matplotlib's tight layout.
+    honorgaps : bool, optional (default: False)
+        For image plots, display traces at their true positions given by
+        'haxis' and show gaps between them as zero amplitudes. By default,
+        all traces are spread evenly over the horizontal axis.
     interpolation : str, optional (default: 'bilinear')
         The type of interpolation for image plots. See Matplotlib's
         documentation for valid strings.
@@ -582,6 +586,10 @@ def wipe(data1, data2, **kwargs):
         default of 1 means no transparency.
     tight : bool, optional (default: True)
         Flag whether to apply matplotlib's tight layout.
+    honorgaps : bool, optional (default: False)
+        For image plots, display traces at their true positions given by
+        'haxis' and show gaps between them as zero amplitudes. By default,
+        all traces are spread evenly over the horizontal axis.
     interpolation : str, optional (default: 'bilinear')
         The type of interpolation for image plots. See Matplotlib's
         documentation for valid strings.

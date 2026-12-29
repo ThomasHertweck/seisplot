@@ -8,6 +8,7 @@ import numpy as np
 from dataclasses import dataclass
 from collections.abc import Callable
 from matplotlib import cm
+from matplotlib.collections import LineCollection, PolyCollection
 from matplotlib.ticker import MultipleLocator, FormatStrFormatter
 from matplotlib.colors import Normalize
 
@@ -65,13 +66,13 @@ class _PlotPara():
     alpha: float = 1.0
     tight: bool = True
     interpolation: str = "bilinear"
+    honorgaps: bool = False
     colormap: str = None
     linewidth: float = None
     linecolor: str = "black"
     facecolor: str = "white"
     wiggledraw: bool = True
     wigglefill: bool = True
-    wigglehires: bool = False
     fillcolor: str = "black"
     fillneg: bool = False
     vaxis: np.array = None
@@ -237,6 +238,10 @@ class SeisPlt():
             Must be between 0 and 1. The default of 1 means no transparency.
         tight : bool, optional (default: True)
             Flag whether to apply matplotlib's tight layout.
+        honorgaps : bool, optional (default: False)
+            For image plots, display traces at their true positions given by
+            'haxis' and show gaps between them as zero amplitudes. By default,
+            all traces are spread evenly over the horizontal axis.
         interpolation : str, optional (default: 'bilinear')
             The type of interpolation for image plots. See Matplotlib's
             documentation for valid strings.
@@ -255,10 +260,6 @@ class SeisPlt():
         wigglefill : bool, optional (default: True)
             Whether to fill the wiggles. Setting both 'wiggledraw' and
             'wigglefill' to False leads to an empty plot.
-        wigglehires : bool, optional (default: False)
-            Whether to create an oversampled, high-resolution trace before
-            plotting it in plottype 'wiggle'. This creates more accurate
-            shading for filled wiggles.
         fillcolor : str, optional (default: 'black')
             The color with which wiggles will be filled.
         fillneg: bool, optional (default: False)
@@ -605,13 +606,13 @@ class SeisPlt():
         self._par.alpha = kwargs.pop("alpha", self._par.alpha)
         self._par.tight = kwargs.pop("tight", self._par.tight)
         self._par.interpolation = kwargs.pop("interpolation", self._par.interpolation)
+        self._par.honorgaps = kwargs.pop("honorgaps", self._par.honorgaps)
         self._par.colormap = kwargs.pop("colormap", self._par.colormap)
         self._par.linewidth = kwargs.pop("linewidth", self._par.linewidth)
         self._par.linecolor = kwargs.pop("linecolor", self._par.linecolor)
         self._par.facecolor = kwargs.pop("facecolor", self._par.facecolor)
         self._par.wiggledraw = kwargs.pop("drawwiggles", self._par.wiggledraw)
         self._par.wigglefill = kwargs.pop("wigglefill", self._par.wigglefill)
-        self._par.wigglehires = kwargs.pop("wigglehires", self._par.wigglehires)
         self._par.fillcolor = kwargs.pop("fillcolor", self._par.fillcolor)
         self._par.fillneg = kwargs.pop("fillneg", self._par.fillneg)
         self._par.vaxis = kwargs.pop("vaxis", self._par.vaxis)
@@ -920,13 +921,61 @@ class SeisPlt():
             self._percentile()
         vmin, vmax = self._clip()
         norm = cm.colors.Normalize(vmax=vmax, vmin=vmin)
-        axi = self._par.ax.imshow(self._data.T, cmap=self._par.colormap, norm=norm,
+        data = self._data
+        left, right = self._par.haxis[0], self._par.haxis[-1]
+        if self._par.honorgaps:
+            grid = self._image_grid()
+            if grid is not None:
+                data, left, right = grid
+        axi = self._par.ax.imshow(data.T, cmap=self._par.colormap, norm=norm,
                                   interpolation=self._par.interpolation,
                                   alpha=self._par.alpha, origin="upper", aspect="auto",
-                                  extent=[self._par.haxis[0], self._par.haxis[-1],
+                                  extent=[left, right,
                                           self._par.vaxis.max(), self._par.vaxis.min()],
                                   animated=animated)
         return axi
+
+    def _image_grid(self):
+        """
+        Place traces at their true horizontal positions for image plots.
+
+        imshow needs equally wide columns, so the traces are mapped onto a
+        regular grid and each column shows the nearest trace. Where neighbouring
+        traces are more than 1.5 times the median spacing apart, there is a gap:
+        the traces next to it keep the median width and the rest is zero.
+
+        Returns the data and the positions of the left and right image edges,
+        or None if traces share a position and cannot all be shown.
+        """
+        maxcolumns = 5000
+        haxis = np.asarray(self._par.haxis, dtype=np.float64)
+        order = np.argsort(haxis)
+        x = haxis[order]
+        data = self._data[order, :]     # a copy, the input stays untouched
+
+        if x.size == 1:
+            return data, x[0]-0.5, x[0]+0.5
+
+        steps = np.diff(x)
+        if np.any(steps == 0):
+            log.warning("Parameter 'honorgaps' ignored: several traces share a horizontal position.")
+            return None
+
+        width = np.median(steps)
+        ncol = min(int(round((x[-1]-x[0]) / steps.min())) + 1, max(maxcolumns, x.size))
+        grid = np.linspace(x[0], x[-1], ncol)
+        dx = grid[1] - grid[0]
+        data = data[np.searchsorted(0.5*(x[1:] + x[:-1]), grid), :]
+
+        i = np.clip(np.searchsorted(x, grid), 1, x.size-1)
+        distance = np.minimum(np.abs(grid - x[i-1]), np.abs(x[i] - grid))
+        gap = (x[i] - x[i-1] > 1.5*width) & (distance > 0.5*width*(1 + 1e-6))
+        data[gap, :] = 0
+
+        left, right = x[0] - 0.5*dx, x[-1] + 0.5*dx
+        if haxis[0] > haxis[-1]:        # keep a descending axis descending
+            return data[::-1, :], right, left
+        return data, left, right
 
     def _wiggle(self):
         """Create a wiggle plot of the data."""
@@ -953,37 +1002,43 @@ class SeisPlt():
         if self._par.label is not None:
             label = self._par.label
 
+        vaxis = np.asarray(self._par.vaxis, dtype=np.float64)
+        samples = np.arange(ns)
+        # clip based on xcur parameter
+        xmax = abs(self._par.xcur*spacing)
+        sign = -1 if self._par.fillneg else 1
+
+        lines, polys = [], []
         for trace, curhpos in zip(dataplt, hpos):
-            amp = trace / scale * spacing + curhpos
-            if self._par.wigglehires:
-                itpl_vaxis = np.linspace(self._par.vaxis[0], self._par.vaxis[-1], 10*ns)
-                itpl_amp = np.interp(itpl_vaxis, self._par.vaxis, amp)
-            else:
-                itpl_vaxis = self._par.vaxis
-                itpl_amp = amp
+            amp = np.asarray(trace / scale * spacing, dtype=np.float64)
 
-            # clip based on xcur parameter
-            clipmin = curhpos-self._par.xcur*spacing
-            clipmax = curhpos+self._par.xcur*spacing
-            if clipmax < clipmin:
-                clipmin, clipmax = clipmax, clipmin
-
-            np.clip(itpl_amp, clipmin, clipmax, out=itpl_amp)
+            # Add points exactly where the trace crosses the baseline or a
+            # clip level, so that edges are sharp without any oversampling.
+            extra = []
+            for level in (0.0, xmax, -xmax):
+                diff = amp - level
+                k = np.nonzero(diff[:-1] * diff[1:] < 0)[0]
+                extra.append(k + diff[k] / (diff[k] - diff[k+1]))
+            pos = np.sort(np.concatenate([samples] + extra))
+            vpos = np.interp(pos, samples, vaxis)
+            dev = np.clip(np.interp(pos, samples, amp), -xmax, xmax)
 
             if self._par.wiggledraw:
-                self._par.ax.plot(itpl_amp, itpl_vaxis, self._par.linecolor,
-                                  lw=self._par.linewidth, label=label)
+                lines.append(np.column_stack((curhpos + dev, vpos)))
             if self._par.wigglefill:
-                if self._par.fillneg:
-                    self._par.ax.fill_betweenx(itpl_vaxis, itpl_amp, curhpos, lw=0,
-                                               where=itpl_amp < curhpos, alpha=self._par.alpha,
-                                               facecolor=self._par.fillcolor)
-                else:
-                    self._par.ax.fill_betweenx(itpl_vaxis, itpl_amp, curhpos, lw=0,
-                                               where=itpl_amp > curhpos, alpha=self._par.alpha,
-                                               facecolor=self._par.fillcolor)
-            # reset so we don't end up with ntraces legend entries
-            label = "_dummy"
+                lobe = sign * np.maximum(sign*dev, 0)
+                polys.append(np.column_stack((curhpos + np.concatenate(([0], lobe, [0])),
+                                              np.concatenate(([vpos[0]], vpos, [vpos[-1]])))))
+
+        # adding all traces in one go is much faster than one artist per trace
+        if self._par.wigglefill:
+            self._par.ax.add_collection(PolyCollection(polys, linewidths=0, alpha=self._par.alpha,
+                                                       facecolors=self._par.fillcolor, zorder=1))
+        if self._par.wiggledraw:
+            self._par.ax.add_collection(LineCollection(lines, colors=self._par.linecolor,
+                                                       linewidths=self._par.linewidth,
+                                                       capstyle="projecting", joinstyle="round",
+                                                       label=label, zorder=2))
 
         self._par.ax.invert_yaxis()
         self._par.ax.set_ylim([self._par.vaxis.max(), self._par.vaxis.min()])

@@ -686,6 +686,10 @@ dpi value.</dd>
         0 and 1. The default of 1 means no transparency.
     tight : bool, optional (default: True)
         Flag whether to apply matplotlib&#39;s tight layout.
+    honorgaps : bool, optional (default: False)
+        For image plots, display traces at their true positions given by
+        &#39;haxis&#39; and show gaps between them as zero amplitudes. By default,
+        all traces are spread evenly over the horizontal axis.
     interpolation : str, optional (default: &#39;bilinear&#39;)
         The type of interpolation for image plots. See Matplotlib&#39;s
         documentation for valid strings.
@@ -703,10 +707,6 @@ dpi value.</dd>
     wigglefill : bool, optional (default: True)
         Whether to fill the wiggles. Setting both &#39;wiggledraw&#39; and
         &#39;wigglefill&#39; to False leads to an empty plot.
-    wigglehires : bool, optional (default: False)
-        Whether to create an oversampled, high-resolution trace before
-        plotting it in plottype &#39;wiggle&#39;. This creates more accurate
-        shading for filled wiggles.
     fillcolor : str, optional (default: &#39;black&#39;)
         The color with which wiggles will be filled.
     fillneg: bool, optional (default: False)
@@ -941,6 +941,10 @@ Must be larger than 'lowclip' if both are given. The default of
 0 and 1. The default of 1 means no transparency.</dd>
 <dt><strong><code>tight</code></strong> :&ensp;<code>bool</code>, optional <code>(default: True)</code></dt>
 <dd>Flag whether to apply matplotlib's tight layout.</dd>
+<dt><strong><code>honorgaps</code></strong> :&ensp;<code>bool</code>, optional <code>(default: False)</code></dt>
+<dd>For image plots, display traces at their true positions given by
+'haxis' and show gaps between them as zero amplitudes. By default,
+all traces are spread evenly over the horizontal axis.</dd>
 <dt><strong><code>interpolation</code></strong> :&ensp;<code>str</code>, optional <code>(default: 'bilinear')</code></dt>
 <dd>The type of interpolation for image plots. See Matplotlib's
 documentation for valid strings.</dd>
@@ -958,10 +962,6 @@ valid strings.</dd>
 <dt><strong><code>wigglefill</code></strong> :&ensp;<code>bool</code>, optional <code>(default: True)</code></dt>
 <dd>Whether to fill the wiggles. Setting both 'wiggledraw' and
 'wigglefill' to False leads to an empty plot.</dd>
-<dt><strong><code>wigglehires</code></strong> :&ensp;<code>bool</code>, optional <code>(default: False)</code></dt>
-<dd>Whether to create an oversampled, high-resolution trace before
-plotting it in plottype 'wiggle'. This creates more accurate
-shading for filled wiggles.</dd>
 <dt><strong><code>fillcolor</code></strong> :&ensp;<code>str</code>, optional <code>(default: 'black')</code></dt>
 <dd>The color with which wiggles will be filled.</dd>
 <dt><strong><code>fillneg</code></strong> :&ensp;<code>bool</code>, optional <code>(default: False)</code></dt>
@@ -1583,6 +1583,10 @@ dpi value.</dd>
         default of 1 means no transparency.
     tight : bool, optional (default: True)
         Flag whether to apply matplotlib&#39;s tight layout.
+    honorgaps : bool, optional (default: False)
+        For image plots, display traces at their true positions given by
+        &#39;haxis&#39; and show gaps between them as zero amplitudes. By default,
+        all traces are spread evenly over the horizontal axis.
     interpolation : str, optional (default: &#39;bilinear&#39;)
         The type of interpolation for image plots. See Matplotlib&#39;s
         documentation for valid strings.
@@ -1807,6 +1811,10 @@ Must be larger than 'lowclip' if both are given. The default of
 default of 1 means no transparency.</dd>
 <dt><strong><code>tight</code></strong> :&ensp;<code>bool</code>, optional <code>(default: True)</code></dt>
 <dd>Flag whether to apply matplotlib's tight layout.</dd>
+<dt><strong><code>honorgaps</code></strong> :&ensp;<code>bool</code>, optional <code>(default: False)</code></dt>
+<dd>For image plots, display traces at their true positions given by
+'haxis' and show gaps between them as zero amplitudes. By default,
+all traces are spread evenly over the horizontal axis.</dd>
 <dt><strong><code>interpolation</code></strong> :&ensp;<code>str</code>, optional <code>(default: 'bilinear')</code></dt>
 <dd>The type of interpolation for image plots. See Matplotlib's
 documentation for valid strings.</dd>
@@ -2032,6 +2040,10 @@ used when the traces are given as a Numpy structured array.</dd>
         default of 1 means no transparency.
     tight : bool, optional (default: True)
         Flag whether to apply matplotlib&#39;s tight layout.
+    honorgaps : bool, optional (default: False)
+        For image plots, display traces at their true positions given by
+        &#39;haxis&#39; and show gaps between them as zero amplitudes. By default,
+        all traces are spread evenly over the horizontal axis.
     interpolation : str, optional (default: &#39;bilinear&#39;)
         The type of interpolation for image plots. See Matplotlib&#39;s
         documentation for valid strings.
@@ -2275,6 +2287,10 @@ Must be larger than 'lowclip' if both are given. The default of
 default of 1 means no transparency.</dd>
 <dt><strong><code>tight</code></strong> :&ensp;<code>bool</code>, optional <code>(default: True)</code></dt>
 <dd>Flag whether to apply matplotlib's tight layout.</dd>
+<dt><strong><code>honorgaps</code></strong> :&ensp;<code>bool</code>, optional <code>(default: False)</code></dt>
+<dd>For image plots, display traces at their true positions given by
+'haxis' and show gaps between them as zero amplitudes. By default,
+all traces are spread evenly over the horizontal axis.</dd>
 <dt><strong><code>interpolation</code></strong> :&ensp;<code>str</code>, optional <code>(default: 'bilinear')</code></dt>
 <dd>The type of interpolation for image plots. See Matplotlib's
 documentation for valid strings.</dd>
